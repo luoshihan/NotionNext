@@ -83,6 +83,9 @@ const MyApp = ({ Component, pageProps }) => {
   )
 
   const enableClerk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+  if (Component.standalone) {
+    return <AppErrorBoundary><Component {...pageProps} /></AppErrorBoundary>
+  }
   const content = (
     <AppErrorBoundary>
       <GlobalContextProvider {...pageProps}>
