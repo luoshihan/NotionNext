@@ -200,28 +200,34 @@ export default function RebateSite({
         ) : (
           <>
             <section className={styles.hero}>
-              <div className={styles.pill}>
-                <span />
-                {hero.顶部提示}
-              </div>
+              {hero.顶部提示.trim() && (
+                <div className={styles.pill}>
+                  <span />
+                  {hero.顶部提示}
+                </div>
+              )}
               <h1>
                 {hero.标题第一行}
                 <br />
                 <em>{hero.标题第二行}</em>
               </h1>
               <p>{hero.介绍}</p>
-              <SiteLink className={styles.primary} href={hero.按钮链接}>
-                {hero.按钮文字}
-                <span>↓</span>
-              </SiteLink>
-              <div className={styles.stats}>
-                {hero.数据栏.map((item, i) => (
-                  <div key={i}>
-                    <strong>{item.数值}</strong>
-                    <span>{item.说明}</span>
-                  </div>
-                ))}
-              </div>
+              {hero.按钮文字.trim() && (
+                <SiteLink className={styles.primary} href={hero.按钮链接}>
+                  {hero.按钮文字}
+                  <span>↓</span>
+                </SiteLink>
+              )}
+              {hero.数据栏.length > 0 && (
+                <div className={styles.stats}>
+                  {hero.数据栏.map((item, i) => (
+                    <div key={i}>
+                      <strong>{item.数值}</strong>
+                      <span>{item.说明}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {hero.显示右侧装饰 && (
                 <div className={styles.orb} aria-hidden='true'>
                   <span>{hero.装饰符号}</span>
@@ -234,7 +240,9 @@ export default function RebateSite({
             <section id='exchanges' className={styles.section}>
               <div className={styles.sectionHead}>
                 <div>
-                  <span className={styles.eyebrow}>{cards.英文标题}</span>
+                  {cards.英文标题.trim() && (
+                    <span className={styles.eyebrow}>{cards.英文标题}</span>
+                  )}
                   <h2>{cards.标题}</h2>
                   <p>{cards.介绍}</p>
                 </div>
