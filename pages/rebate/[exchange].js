@@ -1,17 +1,24 @@
 import RebateSite from '@/components/RebateSite'
 import { exchanges } from '@/lib/rebate-data'
-import { loadRebateData } from '@/lib/rebate-server'
+import { loadRebateSite } from '@/lib/rebate-server'
 export function getStaticPaths() {
   return {
     paths: exchanges.map(item => ({ params: { exchange: item.id } })),
-    fallback: false
+    fallback: 'blocking'
   }
 }
 export async function getStaticProps({ params, locale }) {
-  const platforms = await loadRebateData(locale)
+  const data = await loadRebateSite(locale)
+  const exchange = data.exchanges.find(
+    item => item.id === params.exchange && item.显示卡片
+  )
+  if (!exchange) return { notFound: true, revalidate: 30 }
   return {
-    props: { exchange: platforms.find(item => item.id === params.exchange) },
-    revalidate: 60
+    props: {
+      ...data,
+      exchange
+    },
+    revalidate: 30
   }
 }
 RebateSite.standalone = true

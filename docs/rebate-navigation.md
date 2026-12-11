@@ -1,34 +1,44 @@
-# 返佣导航维护
+# 返佣导航内容维护
 
-## 页面
+入口：Notion → 泉哥带你飞 → 配置中心 → CONFIG-TABLE。
+在表格搜索框搜索“网站编辑”，修改“配置值”，保持“启用”勾选。
 
-- `/` 与 `/rebate`：卡片导航首页。
-- `/rebate/binance`、`/rebate/okx`、`/rebate/bybit`、`/rebate/bitget`、`/rebate/gate`、`/rebate/htx`：独立平台指南。
-- `/blog`：原有 Notion 博客列表，文章继续在原数据库管理。
+| 编辑项 | 控制内容 |
+| --- | --- |
+| 01 品牌与导航 | 网站名称、品牌文字/图片、浏览器标题、描述、导航和顶部按钮 |
+| 02 首页首屏 | 顶部提示、两行标题、介绍、按钮、统计、右侧装饰 |
+| 03 卡片区域 | 区域标题、介绍、数量文字、卡片按钮和权益标签 |
+| 04 老账号区域 | 显示开关、标题、介绍、快捷链接 |
+| 05 常见问题 | 显示开关、标题、问题和答案，可增删 |
+| 06 详情页按钮 | 返回、复制、注册、官网按钮，权益区域标签和提示 |
+| 07 页脚 | 名称、简介、说明、版权、年份和友情链接 |
+| 08 颜色与布局 | 主色、背景、文字颜色、卡片列数、圆角和排序 |
+| 各平台名称 | 卡片、图标、返佣、邀请码、链接、详情页和教程 |
 
-## 在 Notion 维护返佣信息
+## 修改方法
 
-打开现有数据库的“配置中心”，在配置表添加一行：
+每项是 JSON。只修改冒号后面的值，保留字段名、双引号和逗号。文字使用英文双引号，开关填写 true 或 false，列表可以增删完整条目。
 
-- 启用：勾选。
-- 配置名：`REBATE_DATA`。
-- 配置值：如下 JSON，只填写站主确认的数据。
+在“网站编辑｜币安 Binance”中修改“返佣比例”“邀请码”“专属注册链接”即可配置返佣，其他字段继续保留。“官网链接”控制单独的普通入口；“专属注册链接”控制注册按钮。链接使用完整 HTTPS 地址，站内链接可用 /rebate 或 #faq。图片填写公开可访问的 HTTPS 图片地址。
 
-```json
-{
-  "binance": { "rate": "", "code": "", "referralUrl": "" },
-  "okx": { "rate": "", "code": "", "referralUrl": "" },
-  "bybit": { "rate": "", "code": "", "referralUrl": "" },
-  "bitget": { "rate": "", "code": "", "referralUrl": "" },
-  "gate": { "rate": "", "code": "", "referralUrl": "" },
-  "htx": { "rate": "", "code": "", "referralUrl": "" }
-}
-```
+“显示卡片”设为 false 可隐藏该平台卡片和详情页。原有平台路径固定为 binance、okx、bybit、bitget、gate、htx。
 
-`rate` 填经过确认的展示文字，`code` 填邀请码，`referralUrl` 填 HTTPS 专属注册链接。空值显示“待配置”；普通官网入口独立展示，不会伪装成返佣入口。更新通过站点的增量缓存刷新机制生效，可能需等待后续访问完成刷新。
+## 新增平台
 
-## 代码
+复制“网站编辑｜WEEX”整行，修改配置名为“网站编辑｜新平台名称”，将配置值中的“路径”改为唯一的小写英文标识，例如 new-platform，再修改其他字段，勾选启用。网站自动增加卡片和 /rebate/new-platform 详情页，无需重新发布代码。
 
-布局与交互位于 `components/RebateSite.js`，样式位于同名 CSS module；平台基础信息位于 `lib/rebate-data.js`；Notion 配置读取位于 `lib/rebate-server.js`。
+在“08 颜色与布局”的“卡片显示顺序”中加入新路径可排序；未列入的排在后面。首页统计数字和卡片区域数量文字分别在 02、03 中修改。
 
-自定义页面通过 `standalone` 标记使用独立布局，原博客仍使用 NotionNext 主题和插件。
+## 更新生效
+
+首页和各详情页使用 30 秒增量刷新。修改后等待约 30 秒，再访问对应页面触发更新，稍后再次刷新查看。各页面缓存独立，首次刷新可能仍看到旧内容。不需要操作 GitHub 或 Vercel。Notion 请求失败时，保留上次成功生成的页面。
+
+旧 REBATE_DATA 仅兼容旧版；新版以各平台的“网站编辑”项为准，日常请编辑新分组。
+
+## 技术维护
+
+components/RebateSite.js 与 CSS module 管理布局；lib/rebate-editor.js 定义字段和默认值；lib/rebate-server.js 在增量刷新时直接读取 Notion，绕过博客目录的长期缓存。可通过 NOTION_REBATE_CONFIG_PAGE_ID 指定配置中心页面，默认从 NOTION_PAGE_ID 中发现 Config 页面。
+
+/ 和 /rebate 是首页，/rebate/[exchange] 是详情页，/blog 保留原博客。新增平台使用阻塞生成，不存在或隐藏的平台返回 404。
+
+node scripts/export-rebate-editor.cjs 生成基础 CSV，仅用于首次初始化。不要重复导入已有配置，避免产生重名项。
