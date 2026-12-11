@@ -32,8 +32,109 @@ function Logo({ item }) {
   )
 }
 
+function NavigationCards({ id, section, exchanges }) {
+  if (!section.显示此区域) return null
+  const cards = section.卡片.filter(card => card.显示卡片)
+  return (
+    <section id={id} className={styles.section}>
+      <div className={styles.sectionHead}>
+        <div>
+          <h2>{section.标题}</h2>
+          <p>{section.介绍}</p>
+        </div>
+      </div>
+      <div className={styles.cards}>
+        {cards.map((card, index) => {
+          const platform = exchanges.find(item => item.id === card.平台路径)
+          const icon = {
+            name: card.标题,
+            mark: card.图标文字 || platform?.mark || card.标题.slice(0, 1),
+            color: card.图标底色 || platform?.color || '#4358e8',
+            图标图片: card.图标图片 || platform?.图标图片 || ''
+          }
+          return (
+            <SiteLink
+              href={card.链接}
+              key={index}
+              className={`${styles.card} ${styles.navigationCard}`}
+            >
+              <div className={styles.navigationHead}>
+                <Logo item={icon} />
+                <h3>{card.标题}</h3>
+                {card.标签 && <span className={styles.tag}>{card.标签}</span>}
+              </div>
+              <ul className={styles.navigationList}>
+                {card.说明列表.map((text, i) => (
+                  <li key={i}>{text}</li>
+                ))}
+              </ul>
+              <div className={styles.navigationAction}>
+                {card.按钮文字} <span aria-hidden='true'>→</span>
+              </div>
+            </SiteLink>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function ContactCard({ card, labels }) {
+  const [copied, setCopied] = useState(false)
+  const url = safeHref(card.链接)
+  const qr = safeHref(card.二维码图片)
+  async function copyContact() {
+    try {
+      await navigator.clipboard.writeText(card.复制内容)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <article className={`${styles.card} ${styles.contactCard}`}>
+      <Logo
+        item={{
+          name: card.标题,
+          mark: card.图标文字,
+          color: card.图标底色,
+          图标图片: card.图标图片
+        }}
+      />
+      <div className={styles.contactBody}>
+        <h3>{card.标题}</h3>
+        <p>{card.说明}</p>
+        <strong>{card.账号 || labels.待配置提示}</strong>
+        {url && (
+          <SiteLink href={url} className={styles.contactAction}>
+            {card.按钮文字} →
+          </SiteLink>
+        )}
+        {card.复制内容 && (
+          <button
+            type='button'
+            className={styles.contactAction}
+            onClick={() => {
+              void copyContact()
+            }}
+          >
+            {copied ? labels.复制成功文字 : labels.复制按钮文字}
+          </button>
+        )}
+        {qr && (
+          <details className={styles.qr}>
+            <summary>{labels.二维码按钮文字}</summary>
+            <img src={qr} alt={`${card.标题}二维码`} width='200' height='200' />
+          </details>
+        )}
+      </div>
+    </article>
+  )
+}
+
 export default function RebateSite({
   exchange,
+  communityPage = false,
   exchanges = defaultExchanges,
   site = configGroups
 }) {
@@ -49,6 +150,11 @@ export default function RebateSite({
   const labels = site['网站编辑｜06 详情页按钮']
   const footer = site['网站编辑｜07 页脚']
   const appearance = site['网站编辑｜08 颜色与布局']
+  const appNavigation = site['网站编辑｜09 APP下载导航']
+  const accountNavigation = site['网站编辑｜10 已注册账号导航']
+  const communities = site['网站编辑｜11 社群导航']
+  const onchain = site['网站编辑｜12 链上工具导航']
+  const contacts = site['网站编辑｜13 社群联系方式页面']
   const detail = exchange
     ? { ...platformDefaults(exchange), ...exchange }
     : null
@@ -75,10 +181,16 @@ export default function RebateSite({
       }}
     >
       <Head>
-        <title>{`${detail ? detail.详情页标题 : brand.页面标题} · ${brand.站点名称}`}</title>
+        <title>{`${communityPage ? contacts.页面标题 : detail ? detail.详情页标题 : brand.页面标题} · ${brand.站点名称}`}</title>
         <meta
           name='description'
-          content={detail ? detail.详情页介绍 : brand.页面描述}
+          content={
+            communityPage
+              ? contacts.介绍
+              : detail
+                ? detail.详情页介绍
+                : brand.页面描述
+          }
         />
       </Head>
       <header className={styles.header}>
@@ -100,17 +212,35 @@ export default function RebateSite({
         </SiteLink>
         <nav>
           {brand.导航链接.map((item, i) => (
-            <SiteLink href={item.链接} key={i}>
+            <SiteLink
+              href={item.链接}
+              key={i}
+              className={i === 0 ? styles.navButton : styles.navItem}
+            >
               {item.文字}
             </SiteLink>
           ))}
         </nav>
-        <SiteLink className={styles.navButton} href={brand.导航按钮链接}>
-          {brand.导航按钮文字}
-        </SiteLink>
       </header>
       <main className={styles.main}>
-        {detail ? (
+        {communityPage ? (
+          <>
+            <section className={styles.communityHero}>
+              <h1>{contacts.标题}</h1>
+              <p>{contacts.介绍}</p>
+            </section>
+            <section id='contacts' className={styles.section}>
+              <h2>{contacts.联系方式标题}</h2>
+              <div className={styles.contactGrid}>
+                {contacts.卡片
+                  .filter(card => card.显示卡片)
+                  .map((card, i) => (
+                    <ContactCard key={i} card={card} labels={contacts} />
+                  ))}
+              </div>
+            </section>
+          </>
+        ) : detail ? (
           <>
             <SiteLink className={styles.back} href={labels.返回按钮链接}>
               {labels.返回按钮文字}
@@ -141,7 +271,7 @@ export default function RebateSite({
                   ))}
                 </div>
                 {detail.说明段落.map((part, i) => (
-                  <section key={i}>
+                  <section key={i} id={i === 0 ? 'account-help' : undefined}>
                     <h2>{part.标题}</h2>
                     <p className={styles.paragraph}>{part.内容}</p>
                   </section>
@@ -280,6 +410,26 @@ export default function RebateSite({
                 ))}
               </div>
             </section>
+            <NavigationCards
+              id='app-downloads'
+              section={appNavigation}
+              exchanges={exchanges}
+            />
+            <NavigationCards
+              id='registered-help'
+              section={accountNavigation}
+              exchanges={exchanges}
+            />
+            <NavigationCards
+              id='communities'
+              section={communities}
+              exchanges={exchanges}
+            />
+            <NavigationCards
+              id='onchain-tools'
+              section={onchain}
+              exchanges={exchanges}
+            />
             {help.显示此区域 && (
               <section className={styles.help}>
                 <div>
