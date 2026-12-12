@@ -137,7 +137,8 @@ function ContactCard({ card, labels }) {
   )
 }
 
-function AccountGuide({ guide, exchange }) {
+function AccountGuide({ guide, exchange, embedded = false }) {
+  const Heading = embedded ? 'h2' : 'h1'
   const [selected, setSelected] = useState(0)
   const methods = guide.方法.filter(item => item.显示方法)
   const method = methods[selected] || methods[0]
@@ -146,9 +147,12 @@ function AccountGuide({ guide, exchange }) {
     ? exchange.official
     : method?.按钮链接
   return (
-    <section className={styles.accountGuide}>
+    <section
+      id={embedded ? 'account-help' : undefined}
+      className={styles.accountGuide}
+    >
       <span className={styles.eyebrow}>{exchange.name} · 已有账号指南</span>
-      <h1>{guide.标题}</h1>
+      <Heading className={styles.guideTitle}>{guide.标题}</Heading>
       <p className={styles.guideIntro}>{guide.介绍}</p>
       <div className={styles.methodGrid} aria-label='选择换绑方式'>
         {methods.map((item, index) => (
@@ -250,6 +254,7 @@ export default function RebateSite({
   const accountGuide = accountGuidePage
     ? site[accountGuideKeys[exchange?.id]]
     : null
+  const platformGuide = exchange ? site[accountGuideKeys[exchange.id]] : null
   const detail = exchange
     ? { ...platformDefaults(exchange), ...exchange }
     : null
@@ -365,75 +370,90 @@ export default function RebateSite({
             </section>
             <div className={styles.detailGrid}>
               <article className={styles.article}>
-                <h2>{detail.教程标题}</h2>
-                <p>{detail.教程介绍}</p>
-                <div className={styles.steps}>
-                  {detail.注册步骤.map((step, i) => (
-                    <div key={i}>
-                      <span>{String(i + 1).padStart(2, '0')}</span>
-                      <div>
-                        <h3>{step.标题}</h3>
-                        <p>{step.内容}</p>
+                <section
+                  className={styles.benefits}
+                  aria-label={labels.权益标题}
+                >
+                  <span className={styles.eyebrow}>{labels.权益标题}</span>
+                  <h2>{exchange.name}</h2>
+                  <div className={styles.rate}>
+                    {exchange.rate || labels.未填写提示}
+                    <small>{labels.比例标签}</small>
+                  </div>
+                  <div className={styles.code}>
+                    {labels.邀请码标签}
+                    <strong>{exchange.code || labels.未填写提示}</strong>
+                    {exchange.code && (
+                      <button
+                        onClick={() => {
+                          void copyCode()
+                        }}
+                      >
+                        {copied ? labels.复制成功文字 : labels.复制按钮文字}
+                      </button>
+                    )}
+                  </div>
+                  {exchange.referralUrl ? (
+                    <SiteLink
+                      className={styles.primary}
+                      href={exchange.referralUrl}
+                      rel='noopener noreferrer sponsored'
+                    >
+                      {labels.注册按钮文字}
+                    </SiteLink>
+                  ) : (
+                    <p className={styles.pending}>{labels.链接未填写提示}</p>
+                  )}
+                  {exchange.official && (
+                    <SiteLink
+                      className={styles.secondary}
+                      href={exchange.official}
+                    >
+                      {labels.官网按钮文字}
+                    </SiteLink>
+                  )}
+                  <small>{labels.官网说明}</small>
+                </section>
+                {detail.教程标题 && <h2>{detail.教程标题}</h2>}
+                {detail.教程介绍 && <p>{detail.教程介绍}</p>}
+                {detail.注册步骤.length > 0 && (
+                  <div className={styles.steps}>
+                    {detail.注册步骤.map((step, i) => (
+                      <div key={i}>
+                        <span>{String(i + 1).padStart(2, '0')}</span>
+                        <div>
+                          <h3>{step.标题}</h3>
+                          <p>{step.内容}</p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
                 {detail.说明段落.map((part, i) => (
-                  <section key={i} id={i === 0 ? 'account-help' : undefined}>
+                  <section key={i} id={i === 0 ? 'platform-notes' : undefined}>
                     <h2>{part.标题}</h2>
                     <p className={styles.paragraph}>{part.内容}</p>
                   </section>
                 ))}
-                <div className={styles.helpLinks}>
-                  {detail.相关链接.map((item, i) => (
-                    <SiteLink key={i} href={item.链接}>
-                      {item.文字} ↗
-                    </SiteLink>
-                  ))}
-                </div>
+                {detail.相关链接.length > 0 && (
+                  <div className={styles.helpLinks}>
+                    {detail.相关链接.map((item, i) => (
+                      <SiteLink key={i} href={item.链接}>
+                        {item.文字} ↗
+                      </SiteLink>
+                    ))}
+                  </div>
+                )}
               </article>
-              <aside className={styles.aside}>
-                <span className={styles.eyebrow}>{labels.权益标题}</span>
-                <h2>{exchange.name}</h2>
-                <div className={styles.rate}>
-                  {exchange.rate || labels.未填写提示}
-                  <small>{labels.比例标签}</small>
-                </div>
-                <div className={styles.code}>
-                  {labels.邀请码标签}
-                  <strong>{exchange.code || labels.未填写提示}</strong>
-                  {exchange.code && (
-                    <button
-                      onClick={() => {
-                        void copyCode()
-                      }}
-                    >
-                      {copied ? labels.复制成功文字 : labels.复制按钮文字}
-                    </button>
-                  )}
-                </div>
-                {exchange.referralUrl ? (
-                  <SiteLink
-                    className={styles.primary}
-                    href={exchange.referralUrl}
-                    rel='noopener noreferrer sponsored'
-                  >
-                    {labels.注册按钮文字}
-                  </SiteLink>
-                ) : (
-                  <p className={styles.pending}>{labels.链接未填写提示}</p>
-                )}
-                {exchange.official && (
-                  <SiteLink
-                    className={styles.secondary}
-                    href={exchange.official}
-                  >
-                    {labels.官网按钮文字}
-                  </SiteLink>
-                )}
-                <small>{labels.官网说明}</small>
-              </aside>
             </div>
+            {platformGuide && (
+              <AccountGuide
+                key={exchange.id}
+                guide={platformGuide}
+                exchange={exchange}
+                embedded
+              />
+            )}
           </>
         ) : (
           <>
