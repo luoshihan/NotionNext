@@ -2,7 +2,12 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { exchanges as defaultExchanges } from '@/lib/rebate-data'
-import { configGroups, platformDefaults, safeHref } from '@/lib/rebate-editor'
+import {
+  accountGuideKeys,
+  configGroups,
+  platformDefaults,
+  safeHref
+} from '@/lib/rebate-editor'
 import styles from './RebateSite.module.css'
 
 function SiteLink({ href, children, ...props }) {
@@ -132,9 +137,96 @@ function ContactCard({ card, labels }) {
   )
 }
 
+function AccountGuide({ guide, exchange }) {
+  const [selected, setSelected] = useState(0)
+  const methods = guide.方法.filter(item => item.显示方法)
+  const method = methods[selected] || methods[0]
+  const text = value => value.replaceAll('{邀请码}', exchange.code || '待配置')
+  const destination = method?.使用官网入口
+    ? exchange.official
+    : method?.按钮链接
+  return (
+    <section className={styles.accountGuide}>
+      <span className={styles.eyebrow}>{exchange.name} · 已有账号指南</span>
+      <h1>{guide.标题}</h1>
+      <p className={styles.guideIntro}>{guide.介绍}</p>
+      <div className={styles.methodGrid} aria-label='选择换绑方式'>
+        {methods.map((item, index) => (
+          <button
+            type='button'
+            key={index}
+            aria-pressed={method === item}
+            aria-controls='method-details'
+            onClick={() => setSelected(index)}
+            className={`${styles.methodCard} ${method === item ? styles.selectedMethod : ''}`}
+          >
+            {item.标签 && (
+              <span
+                className={styles.methodBadge}
+                style={{ background: item.标签颜色 }}
+              >
+                {item.标签}
+              </span>
+            )}
+            <strong>
+              方法{index + 1} {item.标题}
+            </strong>
+            <span className={styles.methodSummary}>{item.简介}</span>
+          </button>
+        ))}
+      </div>
+      {method ? (
+        <article
+          id='method-details'
+          className={styles.methodPanel}
+          aria-live='polite'
+        >
+          <h2>{method.标题}</h2>
+          <h3>{guide.适用条件标题}</h3>
+          <ul className={styles.eligibility}>
+            {method.适用条件.map((condition, i) => (
+              <li key={i}>{text(condition)}</li>
+            ))}
+          </ul>
+          <h3>{guide.步骤标题}</h3>
+          <ol className={styles.guideSteps}>
+            {method.步骤.map((step, i) => (
+              <li key={i}>
+                <span className={styles.stepNumber}>{i + 1}</span>
+                <div>
+                  <h4>{text(step.标题)}</h4>
+                  <p>
+                    {text(step.内容)}{' '}
+                    {safeHref(step.链接) && (
+                      <SiteLink className={styles.stepLink} href={step.链接}>
+                        {step.链接文字 || '查看入口'} ↗
+                      </SiteLink>
+                    )}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {method.提示 && (
+            <p className={styles.guideNotice}>{text(method.提示)}</p>
+          )}
+          {method.按钮文字 && safeHref(destination) && (
+            <SiteLink className={styles.primary} href={destination}>
+              {text(method.按钮文字)}
+            </SiteLink>
+          )}
+        </article>
+      ) : (
+        <p className={styles.methodPanel}>{guide.空白提示}</p>
+      )}
+    </section>
+  )
+}
+
 export default function RebateSite({
   exchange,
   communityPage = false,
+  accountGuidePage = false,
   exchanges = defaultExchanges,
   site = configGroups
 }) {
@@ -155,6 +247,9 @@ export default function RebateSite({
   const communities = site['网站编辑｜11 社群导航']
   const onchain = site['网站编辑｜12 链上工具导航']
   const contacts = site['网站编辑｜13 社群联系方式页面']
+  const accountGuide = accountGuidePage
+    ? site[accountGuideKeys[exchange?.id]]
+    : null
   const detail = exchange
     ? { ...platformDefaults(exchange), ...exchange }
     : null
@@ -181,15 +276,17 @@ export default function RebateSite({
       }}
     >
       <Head>
-        <title>{`${communityPage ? contacts.页面标题 : detail ? detail.详情页标题 : brand.页面标题} · ${brand.站点名称}`}</title>
+        <title>{`${accountGuide ? accountGuide.页面标题 : communityPage ? contacts.页面标题 : detail ? detail.详情页标题 : brand.页面标题} · ${brand.站点名称}`}</title>
         <meta
           name='description'
           content={
-            communityPage
-              ? contacts.介绍
-              : detail
-                ? detail.详情页介绍
-                : brand.页面描述
+            accountGuide
+              ? accountGuide.介绍
+              : communityPage
+                ? contacts.介绍
+                : detail
+                  ? detail.详情页介绍
+                  : brand.页面描述
           }
         />
       </Head>
@@ -223,7 +320,18 @@ export default function RebateSite({
         </nav>
       </header>
       <main className={styles.main}>
-        {communityPage ? (
+        {accountGuide ? (
+          <>
+            <SiteLink className={styles.back} href='/rebate#registered-help'>
+              ← 返回已有账号导航
+            </SiteLink>
+            <AccountGuide
+              key={exchange.id}
+              guide={accountGuide}
+              exchange={exchange}
+            />
+          </>
+        ) : communityPage ? (
           <>
             <section className={styles.communityHero}>
               <h1>{contacts.标题}</h1>
