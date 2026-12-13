@@ -446,7 +446,7 @@ export default function RebateSite({
                 )}
               </article>
             </div>
-            {platformGuide && (
+            {platformGuide?.方法.some(item => item.显示方法) && (
               <AccountGuide
                 key={exchange.id}
                 guide={platformGuide}

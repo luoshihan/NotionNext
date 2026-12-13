@@ -13,10 +13,12 @@ export function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const data = await loadRebateSite()
-  const exchange = data.exchanges.find(
-    item => item.id === params.exchange && item.显示卡片
+  const exchange = data.exchanges.find(item => item.id === params.exchange)
+  if (
+    !exchange ||
+    !accountGuideKeys[exchange.id] ||
+    !data.site[accountGuideKeys[exchange.id]]?.方法.some(item => item.显示方法)
   )
-  if (!exchange || !accountGuideKeys[exchange.id])
     return { notFound: true, revalidate: 30 }
   return {
     props: { ...data, exchange, accountGuidePage: true },
