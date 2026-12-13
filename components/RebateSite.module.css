@@ -1134,3 +1134,20 @@
     padding: 14px 18px;
   }
 }
+
+.downloadPanel h2,
+.downloadPanel h3 {
+  font-weight: 800;
+}
+.downloadPanel h3 {
+  font-size: 22px;
+  margin: 16px 0 12px;
+}
+.downloadPrimary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.guideTitle + .appDownload {
+  margin-top: 32px;
+}

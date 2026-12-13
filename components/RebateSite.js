@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { exchanges as defaultExchanges } from '@/lib/rebate-data'
 import {
   accountGuideKeys,
+  downloadConfigKeys,
   configGroups,
   platformDefaults,
   safeHref
@@ -81,6 +82,78 @@ function NavigationCards({ id, section, exchanges }) {
         })}
       </div>
     </section>
+  )
+}
+
+function DownloadGuide({ config, exchange }) {
+  const apk = safeHref(config.专属APK链接)
+  const official = safeHref(config.官网下载链接)
+  return (
+    <>
+      <SiteLink className={styles.back} href='/rebate#app-downloads'>
+        ← 返回 APP 下载导航
+      </SiteLink>
+      <h1 className={styles.guideTitle}>{config.页面标题}</h1>
+      <section
+        className={styles.appDownload}
+        style={{ '--download-accent': config.强调色 || '#f5a000' }}
+      >
+        {config.注册按钮文字 && safeHref(exchange.referralUrl) && (
+          <SiteLink
+            href={exchange.referralUrl}
+            className={styles.downloadPrimary}
+          >
+            {config.注册按钮文字}
+          </SiteLink>
+        )}
+        <div className={styles.downloadPanel}>
+          <h2>{config.专属方式标题}</h2>
+          {config.标题 && <h3>{config.标题}</h3>}
+          <p className={styles.downloadIntro}>
+            {config.介绍.split('{邀请码}').map((part, i) => (
+              <span key={i}>
+                {i > 0 && <strong>{exchange.code || '待配置'}</strong>}
+                {part}
+              </span>
+            ))}
+          </p>
+          <div className={styles.downloadActions}>
+            {apk ? (
+              <SiteLink href={apk} className={styles.downloadPrimary}>
+                {config.安卓按钮文字}
+              </SiteLink>
+            ) : (
+              <button type='button' className={styles.downloadPrimary} disabled>
+                {config.待配置提示 || '专属 APK 链接待配置'}
+              </button>
+            )}
+            {config.苹果按钮文字 && safeHref(config.苹果链接) && (
+              <SiteLink
+                href={config.苹果链接}
+                className={styles.downloadSecondary}
+              >
+                {config.苹果按钮文字}
+              </SiteLink>
+            )}
+          </div>
+          <p className={styles.downloadNote}>
+            {config.安装说明}{' '}
+            {config.教程按钮文字 && safeHref(config.教程链接) && (
+              <SiteLink href={config.教程链接}>{config.教程按钮文字}</SiteLink>
+            )}
+          </p>
+        </div>
+        <div className={styles.downloadPanel}>
+          <h2>{config.官网方式标题}</h2>
+          <p className={styles.downloadIntro}>{config.官网说明}</p>
+          {official && (
+            <SiteLink href={official} className={styles.downloadSecondary}>
+              {config.官网按钮文字}
+            </SiteLink>
+          )}
+        </div>
+      </section>
+    </>
   )
 }
 
@@ -231,6 +304,7 @@ export default function RebateSite({
   exchange,
   communityPage = false,
   accountGuidePage = false,
+  downloadPage = false,
   exchanges = defaultExchanges,
   site = configGroups
 }) {
@@ -247,8 +321,7 @@ export default function RebateSite({
   const footer = site['网站编辑｜07 页脚']
   const appearance = site['网站编辑｜08 颜色与布局']
   const appNavigation = site['网站编辑｜09 APP下载导航']
-  const binanceDownload = site['网站编辑｜21 币安APP下载']
-  const binance = exchanges.find(item => item.id === 'binance')
+  const download = downloadPage ? site[downloadConfigKeys[exchange?.id]] : null
   const accountNavigation = site['网站编辑｜10 已注册账号导航']
   const communities = site['网站编辑｜11 社群导航']
   const onchain = site['网站编辑｜12 链上工具导航']
@@ -283,17 +356,19 @@ export default function RebateSite({
       }}
     >
       <Head>
-        <title>{`${accountGuide ? accountGuide.页面标题 : communityPage ? contacts.页面标题 : detail ? detail.详情页标题 : brand.页面标题} · ${brand.站点名称}`}</title>
+        <title>{`${download ? download.页面标题 : accountGuide ? accountGuide.页面标题 : communityPage ? contacts.页面标题 : detail ? detail.详情页标题 : brand.页面标题} · ${brand.站点名称}`}</title>
         <meta
           name='description'
           content={
-            accountGuide
-              ? accountGuide.介绍
-              : communityPage
-                ? contacts.介绍
-                : detail
-                  ? detail.详情页介绍
-                  : brand.页面描述
+            download
+              ? download.介绍
+              : accountGuide
+                ? accountGuide.介绍
+                : communityPage
+                  ? contacts.介绍
+                  : detail
+                    ? detail.详情页介绍
+                    : brand.页面描述
           }
         />
       </Head>
@@ -327,7 +402,9 @@ export default function RebateSite({
         </nav>
       </header>
       <main className={styles.main}>
-        {accountGuide ? (
+        {download ? (
+          <DownloadGuide config={download} exchange={exchange} />
+        ) : accountGuide ? (
           <>
             <SiteLink className={styles.back} href='/rebate#registered-help'>
               ← 返回已有账号导航
@@ -545,72 +622,6 @@ export default function RebateSite({
               section={appNavigation}
               exchanges={exchanges}
             />
-            {appNavigation.显示此区域 && binanceDownload?.显示此区域 && (
-              <section
-                id='binance-app-download'
-                className={styles.appDownload}
-                style={{
-                  '--download-accent': binanceDownload.强调色 || '#f5a000'
-                }}
-                aria-label='币安 App 下载与安装'
-              >
-                {binanceDownload.注册按钮文字 &&
-                  safeHref(binance?.referralUrl) && (
-                    <SiteLink
-                      href={binance.referralUrl}
-                      className={styles.downloadPrimary}
-                    >
-                      {binanceDownload.注册按钮文字}
-                    </SiteLink>
-                  )}
-                <div className={styles.downloadPanel}>
-                  {binanceDownload.标题 && <h2>{binanceDownload.标题}</h2>}
-                  {binanceDownload.介绍 && (
-                    <p className={styles.downloadIntro}>
-                      {binanceDownload.介绍.split('{邀请码}').map((part, i) => (
-                        <span key={i}>
-                          {i > 0 && (
-                            <strong>
-                              {binance?.code || labels.未填写提示}
-                            </strong>
-                          )}
-                          {part}
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                  <div className={styles.downloadActions}>
-                    {binanceDownload.安卓按钮文字 &&
-                      safeHref(binanceDownload.安卓链接) && (
-                        <SiteLink
-                          href={binanceDownload.安卓链接}
-                          className={styles.downloadPrimary}
-                        >
-                          {binanceDownload.安卓按钮文字}
-                        </SiteLink>
-                      )}
-                    {binanceDownload.苹果按钮文字 &&
-                      safeHref(binanceDownload.苹果链接) && (
-                        <SiteLink
-                          href={binanceDownload.苹果链接}
-                          className={styles.downloadSecondary}
-                        >
-                          {binanceDownload.苹果按钮文字}
-                        </SiteLink>
-                      )}
-                  </div>
-                  <p className={styles.downloadNote}>
-                    {binanceDownload.安装说明}{' '}
-                    {binanceDownload.教程按钮文字 &&
-                      safeHref(binanceDownload.教程链接) && (
-                        <SiteLink href={binanceDownload.教程链接}>
-                          {binanceDownload.教程按钮文字}
-                        </SiteLink>
-                      )}
-                  </p>
-                </div>
-              </section>
-            )}
             <NavigationCards
               id='registered-help'
               section={accountNavigation}
