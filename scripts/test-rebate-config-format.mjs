@@ -26,6 +26,11 @@ const sample = {
 }
 assert.deepEqual(parseEditorValue(formatEditorValue(sample)), sample)
 assert.deepEqual(parseEditorValue(JSON.stringify(sample)), sample)
+const multiline = parseEditorValue(
+  '# 网站内容编辑（简明版）\n【基本设置】\n卡片介绍：全球最大交易所\n交易量全球第一\n\u200b\n【卡片 1】\n显示卡片：否'
+)
+assert.equal(multiline.卡片介绍, '全球最大交易所\n交易量全球第一')
+assert.equal(multiline.卡片[0].显示卡片, false)
 assert.throws(() =>
   parseEditorValue('# 网站内容编辑（简明版）\n【__proto__】\n内容：bad')
 )
