@@ -443,16 +443,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding: 17px 0;
   margin-top: 12px;
   border-bottom: 1px solid #eef0f6;
 }
 .cardRate > span {
-  color: #154fab;
-  font-size: 11px;
+  color: var(--blue);
+  font-size: 23px;
 }
 .cardRate strong {
-  font-size: 20px;
+  font-size: 23px;
   color: var(--blue);
 }
 .cardLink {
