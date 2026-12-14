@@ -152,6 +152,17 @@ function DownloadGuide({ config, exchange }) {
             </SiteLink>
           )}
         </div>
+        {config.苹果教程内容 && (
+          <div id='iphone-guide' className={styles.downloadPanel}>
+            <h2>🍎 苹果 iPhone 下载教程</h2>
+            <p className={styles.downloadIntro}>{config.苹果教程内容}</p>
+            {official && (
+              <SiteLink href={official} className={styles.downloadSecondary}>
+                打开 {exchange.name} 官方下载页 ↗
+              </SiteLink>
+            )}
+          </div>
+        )}
       </section>
     </>
   )
